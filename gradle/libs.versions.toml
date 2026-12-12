@@ -1,0 +1,20 @@
+[versions]
+lombok = "9.5.0"
+paper-api = "26.3.build.+"
+configurate = "4.3.0-SNAPSHOT"
+junit-jupiter = "6.1.2"
+mockito = "5.23.0"
+
+[libraries]
+paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper-api" }
+configurate-hocon = { group = "org.spongepowered", name = "configurate-hocon", version.ref = "configurate" }
+configurate-yaml = { group = "org.spongepowered", name = "configurate-yaml", version.ref = "configurate" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit-jupiter" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
+
+[bundles]
+configurate = ["configurate-hocon", "configurate-yaml"]
+
+[plugins]
+lombok = { id = "io.freefair.lombok", version.ref = "lombok" }
