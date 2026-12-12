@@ -65,7 +65,7 @@ publishing {
             name = "SpektrSoyuz"
 
             val releasesUrl = uri("https://repo.spektrsoyuz.com/releases")
-            val snapshotsUrl = uri("https://spektrsoyuz.com")
+            val snapshotsUrl = uri("https://repo.spektrsoyuz.com/snapshots")
 
             url = if (version.toString().endsWith("-SNAPSHOT")) snapshotsUrl else releasesUrl
 
