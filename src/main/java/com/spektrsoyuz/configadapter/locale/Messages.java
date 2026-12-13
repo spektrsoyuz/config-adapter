@@ -33,18 +33,30 @@ public final class Messages {
     private final Map<Locale, CommentedConfigurationNode> nodes = new ConcurrentHashMap<>();
     private final List<TagResolver> placeholders = new CopyOnWriteArrayList<>();
 
-    // Constructor
+    /**
+     * Creates a message manager for the given plugin.
+     *
+     * @param plugin the plugin providing locale resources and logging
+     */
     public Messages(final JavaPlugin plugin) {
         this.plugin = plugin;
         this.localeFileLoader = new LocaleFileLoader(plugin);
     }
 
-    // Adds a placeholder that is resolved for all messages
+    /**
+     * Adds a placeholder that is resolved for all messages.
+     *
+     * @param placeholder the placeholder resolver to register
+     */
     public void addPlaceholder(final TagResolver placeholder) {
         this.placeholders.add(placeholder);
     }
 
-    // Adds a locale and loads its messages file
+    /**
+     * Adds a locale and loads its messages file, loading the default locale for fallback when needed.
+     *
+     * @param locale the locale to add
+     */
     public void addLocale(final Locale locale) {
         if (!(locale.equals(Constants.DEFAULT_LOCALE)) && !(this.nodes.containsKey(Constants.DEFAULT_LOCALE))) {
             // Ensure the default locale is loaded for fallbacks
@@ -57,14 +69,24 @@ public final class Messages {
         }
     }
 
-    // Reloads all previously added locale files
+    /**
+     * Reloads all previously added locale files.
+     */
     public void load() {
         for (final Locale locale : List.copyOf(this.nodes.keySet())) {
             this.addLocale(locale);
         }
     }
 
-    // Returns a message for the given locale
+    /**
+     * Returns a message for the given locale, falling back to the default locale when needed.
+     *
+     * @param locale      the locale to look up
+     * @param key         the message key
+     * @param miniMessage the MiniMessage instance used to deserialize the message
+     * @param resolvers   additional resolvers for this message
+     * @return the localized message, or a component containing the key if no value is found
+     */
     public Component getComponent(final Locale locale,
                                   final String key,
                                   final MiniMessage miniMessage,
@@ -83,14 +105,29 @@ public final class Messages {
         return this.deserialize(miniMessage, message, this.createResolver(resolvers));
     }
 
-    // Returns a message for the default locale
+    /**
+     * Returns a message for the default locale.
+     *
+     * @param key         the message key
+     * @param miniMessage the MiniMessage instance used to deserialize the message
+     * @param resolvers   additional resolvers for this message
+     * @return the localized message, or a component containing the key if no value is found
+     */
     public Component getComponent(final String key,
                                   final MiniMessage miniMessage,
                                   final TagResolver... resolvers) {
         return this.getComponent(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
     }
 
-    // Returns a message list for the given locale
+    /**
+     * Returns a message list for the given locale, falling back to the default locale when needed.
+     *
+     * @param locale      the locale to look up
+     * @param key         the message key
+     * @param miniMessage the MiniMessage instance used to deserialize each message
+     * @param resolvers   additional resolvers for these messages
+     * @return the localized messages, or an empty list if no list is found
+     */
     public List<Component> getComponents(final Locale locale,
                                          final String key,
                                          final MiniMessage miniMessage,
@@ -121,14 +158,27 @@ public final class Messages {
         return components;
     }
 
-    // Returns a message list for the default locale
+    /**
+     * Returns a message list for the default locale.
+     *
+     * @param key         the message key
+     * @param miniMessage the MiniMessage instance used to deserialize each message
+     * @param resolvers   additional resolvers for these messages
+     * @return the localized messages, or an empty list if no list is found
+     */
     public List<Component> getComponents(final String key,
                                          final MiniMessage miniMessage,
                                          final TagResolver... resolvers) {
         return this.getComponents(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
     }
 
-    // Returns a string for the given locale
+    /**
+     * Returns a string for the given locale, falling back to the default locale when needed.
+     *
+     * @param locale the locale to look up
+     * @param key    the message key
+     * @return the localized string, or an empty string if no value is found
+     */
     public String getString(final Locale locale,
                             final String key) {
         final ConfigurationNode node = this.getNode(locale, key);
@@ -145,12 +195,19 @@ public final class Messages {
         return value;
     }
 
-    // Returns a string for the default locale
+    /**
+     * Returns a string for the default locale.
+     *
+     * @param key the message key
+     * @return the localized string, or an empty string if no value is found
+     */
     public String getString(final String key) {
         return this.getString(Constants.DEFAULT_LOCALE, key);
     }
 
-    // Returns the node for a key, falling back to the default locale
+    /**
+     * Returns the node for a key, falling back to the default locale.
+     */
     private ConfigurationNode getNode(final Locale locale,
                                       final String key) {
         final Object[] path = key.split("\\.");
@@ -169,14 +226,18 @@ public final class Messages {
         return null;
     }
 
-    // Creates a resolver with the registered placeholders
+    /**
+     * Creates a resolver that combines registered placeholders with the supplied resolvers.
+     */
     private TagResolver createResolver(final TagResolver... resolvers) {
         final List<TagResolver> all = new ArrayList<>(this.placeholders);
         all.addAll(List.of(resolvers));
         return TagResolver.resolver(all);
     }
 
-    // Deserializes a message
+    /**
+     * Deserializes a message and applies the default text decoration.
+     */
     private Component deserialize(final MiniMessage miniMessage,
                                   final String message,
                                   final TagResolver resolver) {
