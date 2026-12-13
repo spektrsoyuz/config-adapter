@@ -51,6 +51,10 @@ tasks.named<Test>("test") {
     maxHeapSize = "1G"
 }
 
+tasks.named<Javadoc>("javadoc") {
+    source = sourceSets.main.get().allJava
+}
+
 publishing {
     publications {
         create<MavenPublication>("maven") {

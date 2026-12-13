@@ -30,12 +30,22 @@ public final class LocaleFileLoader {
 
     private final JavaPlugin plugin;
 
-    // Constructor
+    /**
+     * Creates a locale file loader for the given plugin.
+     *
+     * @param plugin the plugin providing locale resources and storage
+     */
     public LocaleFileLoader(final JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
-    // Loads a locale file and adds missing values from the plugin resource
+    /**
+     * Loads a locale file and adds missing values from the plugin resource.
+     *
+     * @param locale the locale to load
+     * @return the loaded locale node, or {@code null} if a non-default locale is unavailable or loading fails
+     * @throws IllegalStateException if the default locale resource is unavailable
+     */
     public CommentedConfigurationNode load(final Locale locale) {
         final String fileName = Constants.LANG_PREFIX + locale.toLanguageTag() + Constants.LANG_EXTENSION;
         final String resourcePath = Constants.LANG_DIR + "/" + fileName;
@@ -75,7 +85,9 @@ public final class LocaleFileLoader {
         }
     }
 
-    // Saves a file from the plugin resources if it exists
+    /**
+     * Saves a file from the plugin resources if it exists.
+     */
     private void saveResource(final String resourcePath) {
         try {
             this.plugin.saveResource(resourcePath, false);
@@ -84,7 +96,9 @@ public final class LocaleFileLoader {
         }
     }
 
-    // Merges missing keys from the plugin jar into the existing locale file
+    /**
+     * Merges missing keys from the plugin resource into the existing locale file.
+     */
     private boolean mergeDefaults(final CommentedConfigurationNode node,
                                   final String resourcePath) {
         try (InputStream in = this.plugin.getResource(resourcePath)) {
@@ -105,7 +119,9 @@ public final class LocaleFileLoader {
         }
     }
 
-    // Copies missing nodes from the defaults without overwriting existing values
+    /**
+     * Copies missing nodes from the defaults without overwriting existing values.
+     */
     private boolean copyMissing(final CommentedConfigurationNode target,
                                 final ConfigurationNode defaults) {
         boolean changed = false;

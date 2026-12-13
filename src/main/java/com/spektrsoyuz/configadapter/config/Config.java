@@ -3,7 +3,6 @@
  */
 package com.spektrsoyuz.configadapter.config;
 
-import lombok.NoArgsConstructor;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
@@ -22,7 +21,6 @@ import java.nio.file.Path;
  *
  * @since 1.0.0
  */
-@NoArgsConstructor
 public abstract class Config {
 
     private transient JavaPlugin plugin;
@@ -31,7 +29,18 @@ public abstract class Config {
     private transient ConfigurationLoader<CommentedConfigurationNode> loader;
     private transient CommentedConfigurationNode node;
 
-    // Initializes the config
+    /**
+     * Constructor.
+     */
+    public Config() {
+    }
+
+    /**
+     * Initializes this config with its plugin and backing file.
+     *
+     * @param plugin   the plugin that owns this config
+     * @param fileName the name of the config file
+     */
     void initialize(final JavaPlugin plugin,
                     final String fileName) {
         this.plugin = plugin;
@@ -40,7 +49,9 @@ public abstract class Config {
         this.loader = this.createLoader(this.path);
     }
 
-    // Saves default values to the config
+    /**
+     * Creates the config file and saves default values if it is missing or empty.
+     */
     public void saveDefaults() {
         try {
             if (this.path.getParent() != null) {
@@ -70,7 +81,9 @@ public abstract class Config {
         this.save();
     }
 
-    // Loads the config
+    /**
+     * Loads the config file and applies its values to this instance.
+     */
     public void load() {
         if (Files.notExists(this.path)) {
             // Config file does not exist
@@ -99,7 +112,9 @@ public abstract class Config {
         this.applyDeserialized();
     }
 
-    // Saves the config
+    /**
+     * Serializes this instance and saves it to the config file.
+     */
     public void save() {
         if (this.node == null) return;
 
@@ -114,7 +129,12 @@ public abstract class Config {
         }
     }
 
-    // Creates a ConfigurationLoader instance
+    /**
+     * Creates a loader for the config file.
+     *
+     * @param path the path to the config file
+     * @return a loader for the config file
+     */
     public ConfigurationLoader<CommentedConfigurationNode> createLoader(final Path path) {
         return HoconConfigurationLoader.builder()
                 .path(path)
@@ -122,7 +142,11 @@ public abstract class Config {
                 .build();
     }
 
-    // Deserializes the node into this instance
+    /**
+     * Deserializes the current node into this instance.
+     *
+     * @return {@code true} if deserialization succeeds
+     */
     private boolean applyDeserialized() {
         try {
             final Config deserialized = this.node.get(this.getClass());
@@ -140,7 +164,11 @@ public abstract class Config {
         }
     }
 
-    // Copies serializable fields from a deserialized instance onto this one
+    /**
+     * Copies serializable fields from a deserialized instance onto this one.
+     *
+     * @param source the deserialized config instance
+     */
     private void copySerializableFields(final Config source) {
         Class<?> type = this.getClass();
 
