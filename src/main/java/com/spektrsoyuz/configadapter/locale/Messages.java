@@ -210,6 +210,7 @@ public final class Messages {
      */
     private ConfigurationNode getNode(final Locale locale,
                                       final String key) {
+        // Dotted message keys identify nested nodes
         final Object[] path = key.split("\\.");
 
         for (final Locale candidate : List.of(locale, Constants.DEFAULT_LOCALE)) {

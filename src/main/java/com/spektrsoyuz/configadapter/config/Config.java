@@ -172,6 +172,7 @@ public abstract class Config {
     private void copySerializableFields(final Config source) {
         Class<?> type = this.getClass();
 
+        // Copy subclass fields without replacing this instance
         while (type != null && Config.class.isAssignableFrom(type) && type != Config.class) {
             for (final Field field : type.getDeclaredFields()) {
                 if (field.isSynthetic() || Modifier.isStatic(field.getModifiers())

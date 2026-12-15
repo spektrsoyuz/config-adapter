@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2026 Astral Echoes. All rights reserved.
+ * Copyright (c) 2026 SpektrSoyuz. All rights reserved.
  */
 package com.spektrsoyuz.configadapter.locale;
 
@@ -52,10 +52,12 @@ public final class LocaleFileLoader {
         final Path path = this.plugin.getDataPath().resolve(Constants.LANG_DIR).resolve(fileName);
 
         if (Files.notExists(path)) {
+            // Save the default locale resource
             this.saveResource(resourcePath);
         }
 
         if (Files.notExists(path)) {
+            // The locale file does not exist
             if (locale.equals(Constants.DEFAULT_LOCALE)) {
                 throw new IllegalStateException("Default locale file '" + resourcePath
                         + "' does not exist in the plugin resources");
@@ -67,6 +69,7 @@ public final class LocaleFileLoader {
         }
 
         try {
+            // Load the locale file
             final HoconConfigurationLoader loader = HoconConfigurationLoader.builder()
                     .path(path)
                     .prettyPrinting(true)
@@ -127,6 +130,7 @@ public final class LocaleFileLoader {
         boolean changed = false;
 
         if (defaults.isMap()) {
+            // Visit every default key
             for (final Map.Entry<Object, ? extends ConfigurationNode> entry : defaults.childrenMap().entrySet()) {
                 changed |= this.copyMissing(target.node(entry.getKey()), entry.getValue());
             }
