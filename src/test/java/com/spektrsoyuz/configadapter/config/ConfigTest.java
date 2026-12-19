@@ -119,4 +119,40 @@ final class ConfigTest {
         assertTrue(content.contains("enabled=true"));
     }
 
+    /**
+     * Verifies a malformed config file is left unchanged when no config node has been loaded.
+     */
+    @Test
+    void testLoadMalformedFileWithoutPreviousNode() throws IOException {
+        final Path configPath = this.tempDir.resolve("config.conf");
+        final String malformedContent = "name = [\n";
+        Files.writeString(configPath, malformedContent);
+
+        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        config.load();
+
+        assertEquals("default", config.name());
+        assertEquals(malformedContent, Files.readString(configPath));
+    }
+
+    /**
+     * Verifies a malformed reload does not apply or save a previously loaded config node.
+     */
+    @Test
+    void testLoadMalformedFileWithPreviousNode() throws IOException {
+        final Path configPath = this.tempDir.resolve("config.conf");
+        Files.writeString(configPath, "name=loaded\nenabled=true\n");
+
+        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        config.load();
+        config.name("in-memory");
+
+        final String malformedContent = "name = [\n";
+        Files.writeString(configPath, malformedContent);
+        config.load();
+
+        assertEquals("in-memory", config.name());
+        assertEquals(malformedContent, Files.readString(configPath));
+    }
+
 }
