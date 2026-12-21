@@ -82,7 +82,7 @@ public abstract class Config {
     }
 
     /**
-     * Loads the config file and applies its values to this instance.
+     * Loads the config file, applies its values to this instance, and writes any missing default values back to the file.
      */
     public void load() {
         if (Files.notExists(this.path)) {
@@ -96,20 +96,16 @@ public abstract class Config {
             this.node = this.loader.load();
         } catch (final ConfigurateException e) {
             this.plugin.getComponentLogger().error("Failed to load config file '{}'", this.fileName, e);
-
-            if (this.node == null) {
-                this.node = this.loader.createNode();
-            }
+            return;
         }
 
+        // Deserialize the node into this instance
         if (!(this.applyDeserialized())) {
-            // Deserialize the node into this instance
             return;
         }
 
         // Save the config file
         this.save();
-        this.applyDeserialized();
     }
 
     /**
@@ -156,8 +152,7 @@ public abstract class Config {
                 return false;
             }
 
-            this.copySerializableFields(deserialized);
-            return true;
+            return this.copySerializableFields(deserialized);
         } catch (final SerializationException e) {
             this.plugin.getComponentLogger().error("Failed to deserialize config file '{}'", this.fileName, e);
             return false;
@@ -169,7 +164,7 @@ public abstract class Config {
      *
      * @param source the deserialized config instance
      */
-    private void copySerializableFields(final Config source) {
+    private boolean copySerializableFields(final Config source) {
         Class<?> type = this.getClass();
 
         // Copy subclass fields without replacing this instance
@@ -180,17 +175,24 @@ public abstract class Config {
                     continue;
                 }
 
-                field.setAccessible(true);
-
                 try {
+                    if (!field.trySetAccessible()) {
+                        this.plugin.getComponentLogger().error(
+                                "Failed to apply config field '{}' because it is not accessible", field.getName());
+                        return false;
+                    }
+
                     field.set(this, field.get(source));
-                } catch (final IllegalAccessException e) {
+                } catch (final IllegalAccessException | SecurityException e) {
                     this.plugin.getComponentLogger().error("Failed to apply config field '{}'", field.getName(), e);
+                    return false;
                 }
             }
 
             type = type.getSuperclass();
         }
+
+        return true;
     }
 
 }

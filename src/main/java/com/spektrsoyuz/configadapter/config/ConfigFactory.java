@@ -12,12 +12,12 @@ import java.util.function.Consumer;
  *
  * @since 1.0.0
  */
-public final class ConfigManager {
+public final class ConfigFactory {
 
     /**
      * Constructor.
      */
-    public ConfigManager() {
+    public ConfigFactory() {
     }
 
     /**

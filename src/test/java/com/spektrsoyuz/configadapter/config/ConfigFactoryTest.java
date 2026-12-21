@@ -19,11 +19,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for {@link ConfigManager}.
+ * Unit tests for {@link ConfigFactory}.
  *
  * @since 1.0.0
  */
-final class ConfigManagerTest {
+final class ConfigFactoryTest {
 
     @TempDir
     Path tempDir;
@@ -45,7 +45,7 @@ final class ConfigManagerTest {
      */
     @Test
     void testCreate() throws IOException {
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.saveDefaults();
         config.load();
 
