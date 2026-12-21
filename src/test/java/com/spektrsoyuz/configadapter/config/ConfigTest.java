@@ -45,7 +45,7 @@ final class ConfigTest {
      */
     @Test
     void testLoad() throws IOException {
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.saveDefaults();
         config.load();
 
@@ -62,7 +62,7 @@ final class ConfigTest {
      */
     @Test
     void testSave() throws IOException {
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.saveDefaults();
         config.load();
 
@@ -85,7 +85,7 @@ final class ConfigTest {
         final Path configPath = this.tempDir.resolve("config.conf");
         Files.createFile(configPath);
 
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.saveDefaults();
         config.load();
 
@@ -105,7 +105,7 @@ final class ConfigTest {
         final Path configPath = this.tempDir.resolve("config.conf");
         Files.writeString(configPath, "name=default");
 
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.saveDefaults();
         config.load();
 
@@ -128,7 +128,7 @@ final class ConfigTest {
         final String malformedContent = "name = [\n";
         Files.writeString(configPath, malformedContent);
 
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.load();
 
         assertEquals("default", config.name());
@@ -143,7 +143,7 @@ final class ConfigTest {
         final Path configPath = this.tempDir.resolve("config.conf");
         Files.writeString(configPath, "name=loaded\nenabled=true\n");
 
-        final PrimaryConfig config = ConfigManager.create(this.plugin, "config.conf", PrimaryConfig.class);
+        final PrimaryConfig config = ConfigFactory.create(this.plugin, "config.conf", PrimaryConfig.class);
         config.load();
         config.name("in-memory");
 
