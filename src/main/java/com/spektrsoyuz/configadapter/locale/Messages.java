@@ -13,12 +13,17 @@ import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 /**
  * Manager class for loading and retrieving localized messages.
@@ -28,6 +33,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class Messages {
 
     private final JavaPlugin plugin;
+    private final Locale defaultLocale;
     private final LocaleFileLoader localeFileLoader;
 
     private final Map<Locale, CommentedConfigurationNode> nodes = new ConcurrentHashMap<>();
@@ -40,6 +46,22 @@ public final class Messages {
      */
     public Messages(final JavaPlugin plugin) {
         this.plugin = plugin;
+        this.defaultLocale = Locale.US;
+
+        this.localeFileLoader = new LocaleFileLoader(plugin);
+    }
+
+    /**
+     * Creates a message manager for the given plugin.
+     *
+     * @param plugin        the plugin providing locale resources and logging
+     * @param defaultLocale the default locale to use for fallback
+     */
+    public Messages(final JavaPlugin plugin,
+                    final Locale defaultLocale) {
+        this.plugin = plugin;
+        this.defaultLocale = defaultLocale;
+
         this.localeFileLoader = new LocaleFileLoader(plugin);
     }
 
@@ -58,23 +80,88 @@ public final class Messages {
      * @param locale the locale to add
      */
     public void addLocale(final Locale locale) {
-        if (!(locale.equals(Constants.DEFAULT_LOCALE)) && !(this.nodes.containsKey(Constants.DEFAULT_LOCALE))) {
+        if (!(locale.equals(this.defaultLocale)) && !(this.nodes.containsKey(this.defaultLocale))) {
             // Ensure the default locale is loaded for fallbacks
-            this.addLocale(Constants.DEFAULT_LOCALE);
+            this.loadLocale(this.defaultLocale);
         }
 
-        final CommentedConfigurationNode node = this.localeFileLoader.load(locale);
+        this.loadLocale(locale);
+    }
+
+    /**
+     * Loads a locale file, retaining the existing node if loading fails.
+     */
+    private void loadLocale(final Locale locale) {
+        final CommentedConfigurationNode node = this.localeFileLoader.load(locale, this.defaultLocale);
         if (node != null) {
             this.nodes.put(locale, node);
         }
     }
 
     /**
-     * Reloads all previously added locale files.
+     * Loads or reloads the default locale and all previously added locale files, then discovers additional locale
+     * files in the language directory.
      */
     public void load() {
+        this.loadLocale(this.defaultLocale);
+
         for (final Locale locale : List.copyOf(this.nodes.keySet())) {
-            this.addLocale(locale);
+            if (!(locale.equals(this.defaultLocale))) {
+                this.loadLocale(locale);
+            }
+        }
+
+        this.discoverLocales();
+    }
+
+    /**
+     * Registers locale files provided in the plugin's language directory.
+     */
+    private void discoverLocales() {
+        final Path directory = this.plugin.getDataPath().resolve(Constants.LANG_DIR);
+
+        if (Files.notExists(directory)) {
+            return;
+        }
+
+        // Search for locale files
+        try (Stream<Path> files = Files.list(directory)) {
+            for (final Path path : files.filter(Files::isRegularFile).sorted().toList()) {
+                final String fileName = path.getFileName().toString();
+
+                // Check if file matches locale file pattern
+                if (!(fileName.startsWith(Constants.LANG_PREFIX))
+                        || !(fileName.endsWith(Constants.LANG_EXTENSION))) {
+                    continue;
+                }
+
+                final String languageTag = fileName.substring(Constants.LANG_PREFIX.length(),
+                        fileName.length() - Constants.LANG_EXTENSION.length());
+                final Locale locale = this.parseLocale(languageTag);
+
+                if (locale != null && !(this.nodes.containsKey(locale))) {
+                    // Load the locale file
+                    this.loadLocale(locale);
+                }
+            }
+        } catch (final IOException e) {
+            this.plugin.getComponentLogger().error("Failed to discover locale files in '{}'", directory, e);
+        }
+    }
+
+    /**
+     * Parses a canonical BCP 47 language tag, or returns {@code null} if it is invalid.
+     */
+    private Locale parseLocale(final String languageTag) {
+        try {
+            final Locale locale = new Locale.Builder().setLanguageTag(languageTag).build();
+            if (locale.equals(Locale.ROOT) || !locale.toLanguageTag().equals(languageTag)) {
+                return null;
+            }
+
+            return locale;
+        } catch (final IllformedLocaleException e) {
+            return null;
         }
     }
 
@@ -116,7 +203,7 @@ public final class Messages {
     public Component getComponent(final String key,
                                   final MiniMessage miniMessage,
                                   final TagResolver... resolvers) {
-        return this.getComponent(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
+        return this.getComponent(this.defaultLocale, key, miniMessage, resolvers);
     }
 
     /**
@@ -169,7 +256,7 @@ public final class Messages {
     public List<Component> getComponents(final String key,
                                          final MiniMessage miniMessage,
                                          final TagResolver... resolvers) {
-        return this.getComponents(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
+        return this.getComponents(this.defaultLocale, key, miniMessage, resolvers);
     }
 
     /**
@@ -202,7 +289,7 @@ public final class Messages {
      * @return the localized string, or an empty string if no value is found
      */
     public String getString(final String key) {
-        return this.getString(Constants.DEFAULT_LOCALE, key);
+        return this.getString(this.defaultLocale, key);
     }
 
     /**
@@ -213,7 +300,7 @@ public final class Messages {
         // Dotted message keys identify nested nodes
         final Object[] path = key.split("\\.");
 
-        for (final Locale candidate : List.of(locale, Constants.DEFAULT_LOCALE)) {
+        for (final Locale candidate : List.of(locale, this.defaultLocale)) {
             final CommentedConfigurationNode root = this.nodes.get(candidate);
             if (root == null) continue;
 

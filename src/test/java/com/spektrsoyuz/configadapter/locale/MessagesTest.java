@@ -79,6 +79,137 @@ final class MessagesTest {
     }
 
     /**
+     * Verifies server locale files are discovered by load and fall back to the default locale.
+     */
+    @Test
+    void testDiscoversServerLocaleFiles() throws Exception {
+        final Path path = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.createDirectories(path.getParent());
+        Files.writeString(path, "greeting = \"Hola\"\n");
+
+        this.messages.addLocale(Locale.US);
+        this.messages.addLocale(Locale.GERMANY);
+
+        final Locale spanish = Locale.forLanguageTag("es-ES");
+        assertEquals("<prefix> Hello, <name>!", this.messages.getString(spanish, "greeting"));
+
+        this.messages.load();
+
+        assertEquals("Hola", this.messages.getString(spanish, "greeting"));
+        assertEquals("Goodbye!", this.messages.getString(spanish, "farewell"));
+    }
+
+    /**
+     * Verifies reload discovers new server locale files and reads later updates to them.
+     */
+    @Test
+    void testReloadDiscoversAndUpdatesServerLocaleFiles() throws Exception {
+        this.messages.addLocale(Locale.US);
+
+        final Path path = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.writeString(path, "greeting = \"Hola\"\n");
+        this.messages.load();
+
+        final Locale spanish = Locale.forLanguageTag("es-ES");
+        assertEquals("Hola", this.messages.getString(spanish, "greeting"));
+
+        Files.writeString(path, "greeting = \"Saludos\"\n");
+        this.messages.load();
+
+        assertEquals("Saludos", this.messages.getString(spanish, "greeting"));
+    }
+
+    /**
+     * Verifies load resolves the configured bundled default and discovers server locales without addLocale.
+     */
+    @Test
+    void testLoadResolvesUnregisteredBundledDefault() throws Exception {
+        final Path spanishPath = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.createDirectories(spanishPath.getParent());
+        Files.writeString(spanishPath, "greeting = \"Hola\"\n");
+
+        final Messages germanMessages = new Messages(this.plugin, Locale.GERMANY);
+        germanMessages.load();
+
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString("greeting"));
+        assertEquals("Hola", germanMessages.getString(Locale.forLanguageTag("es-ES"), "greeting"));
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString(Locale.FRANCE, "greeting"));
+    }
+
+    /**
+     * Verifies load uses a server-provided configured default when it was not explicitly added.
+     */
+    @Test
+    void testLoadResolvesUnregisteredServerDefault() throws Exception {
+        final Path frenchPath = this.tempDir.resolve("lang/messages_fr-FR.conf");
+        Files.createDirectories(frenchPath.getParent());
+        Files.writeString(frenchPath, "greeting = \"Bonjour\"\n");
+
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+        frenchMessages.load();
+
+        assertEquals("Bonjour", frenchMessages.getString("greeting"));
+    }
+
+    /**
+     * Verifies load fails when the configured default is neither present on disk nor bundled.
+     */
+    @Test
+    void testLoadMissingUnregisteredDefaultThrows() {
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+
+        assertThrows(IllegalStateException.class, frenchMessages::load);
+    }
+
+    /**
+     * Verifies malformed locale files are ignored and invalid filenames are not loaded.
+     */
+    @Test
+    void testIgnoresMalformedAndInvalidLocaleFiles() throws Exception {
+        final Path directory = this.tempDir.resolve("lang");
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve("messages_es-ES.conf"), "greeting = [\n");
+        Files.writeString(directory.resolve("messages_@@.conf"), "greeting = \"Invalid\"\n");
+
+        this.messages.addLocale(Locale.US);
+        this.messages.load();
+
+        assertEquals("<prefix> Hello, <name>!",
+                this.messages.getString(Locale.forLanguageTag("es-ES"), "greeting"));
+        verify(this.plugin, never()).getResource("lang/messages_@@.conf");
+    }
+
+    /**
+     * Verifies a non-US default locale is used for default lookups and fallback.
+     */
+    @Test
+    void testNonUsDefaultLocale() throws Exception {
+        final Path germanPath = this.tempDir.resolve("lang/messages_de-DE.conf");
+        Files.createDirectories(germanPath.getParent());
+        Files.writeString(germanPath, "defaultOnly = \"German default\"\n");
+
+        final Messages germanMessages = new Messages(this.plugin, Locale.GERMANY);
+        germanMessages.addLocale(Locale.GERMANY);
+        germanMessages.addLocale(Locale.US);
+        germanMessages.addLocale(Locale.FRANCE);
+
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString("greeting"));
+        assertEquals("<prefix> Hello, <name>!", germanMessages.getString(Locale.US, "greeting"));
+        assertEquals("German default", germanMessages.getString(Locale.US, "defaultOnly"));
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString(Locale.FRANCE, "greeting"));
+    }
+
+    /**
+     * Verifies adding a locale fails when a non-US default resource is unavailable.
+     */
+    @Test
+    void testMissingNonUsDefaultLocale() {
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+
+        assertThrows(IllegalStateException.class, () -> frenchMessages.addLocale(Locale.US));
+    }
+
+    /**
      * Verifies an unavailable locale falls back to default messages.
      */
     @Test
