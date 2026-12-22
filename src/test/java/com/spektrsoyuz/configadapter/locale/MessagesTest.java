@@ -79,6 +79,59 @@ final class MessagesTest {
     }
 
     /**
+     * Verifies locale files added by the server are discovered and fall back to the default locale.
+     */
+    @Test
+    void testDiscoversServerLocaleFiles() throws Exception {
+        final Path path = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.createDirectories(path.getParent());
+        Files.writeString(path, "greeting = \"Hola\"\n");
+
+        this.messages.addLocale(Locale.US);
+
+        final Locale spanish = Locale.forLanguageTag("es-ES");
+        assertEquals("Hola", this.messages.getString(spanish, "greeting"));
+        assertEquals("Goodbye!", this.messages.getString(spanish, "farewell"));
+    }
+
+    /**
+     * Verifies reload discovers new server locale files and reads later updates to them.
+     */
+    @Test
+    void testReloadDiscoversAndUpdatesServerLocaleFiles() throws Exception {
+        this.messages.addLocale(Locale.US);
+
+        final Path path = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.writeString(path, "greeting = \"Hola\"\n");
+        this.messages.load();
+
+        final Locale spanish = Locale.forLanguageTag("es-ES");
+        assertEquals("Hola", this.messages.getString(spanish, "greeting"));
+
+        Files.writeString(path, "greeting = \"Saludos\"\n");
+        this.messages.load();
+
+        assertEquals("Saludos", this.messages.getString(spanish, "greeting"));
+    }
+
+    /**
+     * Verifies malformed locale files are ignored and invalid filenames are not loaded.
+     */
+    @Test
+    void testIgnoresMalformedAndInvalidLocaleFiles() throws Exception {
+        final Path directory = this.tempDir.resolve("lang");
+        Files.createDirectories(directory);
+        Files.writeString(directory.resolve("messages_es-ES.conf"), "greeting = [\n");
+        Files.writeString(directory.resolve("messages_@@.conf"), "greeting = \"Invalid\"\n");
+
+        this.messages.addLocale(Locale.US);
+
+        assertEquals("<prefix> Hello, <name>!",
+                this.messages.getString(Locale.forLanguageTag("es-ES"), "greeting"));
+        verify(this.plugin, never()).getResource("lang/messages_@@.conf");
+    }
+
+    /**
      * Verifies a non-US default locale is used for default lookups and fallback.
      */
     @Test

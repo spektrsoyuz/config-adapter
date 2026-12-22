@@ -3,6 +3,7 @@
  */
 package com.spektrsoyuz.configadapter.locale;
 
+import com.spektrsoyuz.configadapter.Constants;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -12,12 +13,17 @@ import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 /**
  * Manager class for loading and retrieving localized messages.
@@ -76,9 +82,17 @@ public final class Messages {
     public void addLocale(final Locale locale) {
         if (!(locale.equals(this.defaultLocale)) && !(this.nodes.containsKey(this.defaultLocale))) {
             // Ensure the default locale is loaded for fallbacks
-            this.addLocale(this.defaultLocale);
+            this.loadLocale(this.defaultLocale);
         }
 
+        this.loadLocale(locale);
+        this.discoverLocales();
+    }
+
+    /**
+     * Loads a locale file, retaining the existing node if loading fails.
+     */
+    private void loadLocale(final Locale locale) {
         final CommentedConfigurationNode node = this.localeFileLoader.load(locale, this.defaultLocale);
         if (node != null) {
             this.nodes.put(locale, node);
@@ -90,7 +104,60 @@ public final class Messages {
      */
     public void load() {
         for (final Locale locale : List.copyOf(this.nodes.keySet())) {
-            this.addLocale(locale);
+            this.loadLocale(locale);
+        }
+
+        this.discoverLocales();
+    }
+
+    /**
+     * Registers locale files provided in the plugin's language directory.
+     */
+    private void discoverLocales() {
+        final Path directory = this.plugin.getDataPath().resolve(Constants.LANG_DIR);
+
+        if (Files.notExists(directory)) {
+            return;
+        }
+
+        // Search for locale files
+        try (Stream<Path> files = Files.list(directory)) {
+            for (final Path path : files.filter(Files::isRegularFile).sorted().toList()) {
+                final String fileName = path.getFileName().toString();
+
+                // Check if file matches locale file pattern
+                if (!(fileName.startsWith(Constants.LANG_PREFIX))
+                        || !(fileName.endsWith(Constants.LANG_EXTENSION))) {
+                    continue;
+                }
+
+                final String languageTag = fileName.substring(Constants.LANG_PREFIX.length(),
+                        fileName.length() - Constants.LANG_EXTENSION.length());
+                final Locale locale = this.parseLocale(languageTag);
+
+                if (locale != null && !(this.nodes.containsKey(locale))) {
+                    // Load the locale file
+                    this.loadLocale(locale);
+                }
+            }
+        } catch (final IOException e) {
+            this.plugin.getComponentLogger().error("Failed to discover locale files in '{}'", directory, e);
+        }
+    }
+
+    /**
+     * Parses a canonical BCP 47 language tag, or returns {@code null} if it is invalid.
+     */
+    private Locale parseLocale(final String languageTag) {
+        try {
+            final Locale locale = new Locale.Builder().setLanguageTag(languageTag).build();
+            if (locale.equals(Locale.ROOT) || !locale.toLanguageTag().equals(languageTag)) {
+                return null;
+            }
+
+            return locale;
+        } catch (final IllformedLocaleException e) {
+            return null;
         }
     }
 
