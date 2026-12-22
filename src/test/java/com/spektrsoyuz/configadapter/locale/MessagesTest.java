@@ -120,6 +120,48 @@ final class MessagesTest {
     }
 
     /**
+     * Verifies load resolves the configured bundled default and discovers server locales without addLocale.
+     */
+    @Test
+    void testLoadResolvesUnregisteredBundledDefault() throws Exception {
+        final Path spanishPath = this.tempDir.resolve("lang/messages_es-ES.conf");
+        Files.createDirectories(spanishPath.getParent());
+        Files.writeString(spanishPath, "greeting = \"Hola\"\n");
+
+        final Messages germanMessages = new Messages(this.plugin, Locale.GERMANY);
+        germanMessages.load();
+
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString("greeting"));
+        assertEquals("Hola", germanMessages.getString(Locale.forLanguageTag("es-ES"), "greeting"));
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString(Locale.FRANCE, "greeting"));
+    }
+
+    /**
+     * Verifies load uses a server-provided configured default when it was not explicitly added.
+     */
+    @Test
+    void testLoadResolvesUnregisteredServerDefault() throws Exception {
+        final Path frenchPath = this.tempDir.resolve("lang/messages_fr-FR.conf");
+        Files.createDirectories(frenchPath.getParent());
+        Files.writeString(frenchPath, "greeting = \"Bonjour\"\n");
+
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+        frenchMessages.load();
+
+        assertEquals("Bonjour", frenchMessages.getString("greeting"));
+    }
+
+    /**
+     * Verifies load fails when the configured default is neither present on disk nor bundled.
+     */
+    @Test
+    void testLoadMissingUnregisteredDefaultThrows() {
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+
+        assertThrows(IllegalStateException.class, frenchMessages::load);
+    }
+
+    /**
      * Verifies malformed locale files are ignored and invalid filenames are not loaded.
      */
     @Test

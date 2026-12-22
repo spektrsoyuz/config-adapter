@@ -24,6 +24,8 @@ void example() {
 ```
 
 Locale files use the `lang/messages_<language-tag>.conf` naming format, such as
-`lang/messages_es-ES.conf`. Call `addLocale()` for the bundled locales first, then call
-`load()` once to discover server-provided locale files. `load()` can also be called later to
-reload registered locales and discover files added since the previous load.
+`lang/messages_es-ES.conf`. Call `addLocale()` for bundled non-default locales first, then call
+`load()` once to discover server-provided locale files. `load()` also loads the configured default
+locale first, even if it was not explicitly added; it must exist as a bundled resource or a file in
+`lang/`. `load()` can also be called later to reload registered locales and discover files added
+since the previous load.

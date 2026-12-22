@@ -99,11 +99,16 @@ public final class Messages {
     }
 
     /**
-     * Reloads all previously added locale files and discovers additional locale files in the language directory.
+     * Loads or reloads the default locale and all previously added locale files, then discovers additional locale
+     * files in the language directory.
      */
     public void load() {
+        this.loadLocale(this.defaultLocale);
+
         for (final Locale locale : List.copyOf(this.nodes.keySet())) {
-            this.loadLocale(locale);
+            if (!(locale.equals(this.defaultLocale))) {
+                this.loadLocale(locale);
+            }
         }
 
         this.discoverLocales();
