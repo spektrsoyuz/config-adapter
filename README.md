@@ -3,16 +3,14 @@
 This is a Java library for managing configuration files and plugin messages.
 
 ```java
-void example() {
-    private PrimaryConfig primaryConfig;
+private PrimaryConfig primaryConfig;
 
-    void init () {
-        // Initialize primary config
-        this.primaryConfig = ConfigFactory.create(this.plugin, Constants.CONFIG_PRIMARY, PrimaryConfig.class, config -> {
-            config.saveDefaults();
-            config.load();
-        });
-    }
+void init() {
+    // Initialize primary config
+    this.primaryConfig = ConfigFactory.create(this.plugin, Constants.CONFIG_PRIMARY, PrimaryConfig.class, config -> {
+        config.saveDefaults();
+        config.load();
+    });
 }
 ```
 
