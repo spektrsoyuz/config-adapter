@@ -79,7 +79,7 @@ final class MessagesTest {
     }
 
     /**
-     * Verifies locale files added by the server are discovered and fall back to the default locale.
+     * Verifies server locale files are discovered by load and fall back to the default locale.
      */
     @Test
     void testDiscoversServerLocaleFiles() throws Exception {
@@ -88,8 +88,13 @@ final class MessagesTest {
         Files.writeString(path, "greeting = \"Hola\"\n");
 
         this.messages.addLocale(Locale.US);
+        this.messages.addLocale(Locale.GERMANY);
 
         final Locale spanish = Locale.forLanguageTag("es-ES");
+        assertEquals("<prefix> Hello, <name>!", this.messages.getString(spanish, "greeting"));
+
+        this.messages.load();
+
         assertEquals("Hola", this.messages.getString(spanish, "greeting"));
         assertEquals("Goodbye!", this.messages.getString(spanish, "farewell"));
     }
@@ -125,6 +130,7 @@ final class MessagesTest {
         Files.writeString(directory.resolve("messages_@@.conf"), "greeting = \"Invalid\"\n");
 
         this.messages.addLocale(Locale.US);
+        this.messages.load();
 
         assertEquals("<prefix> Hello, <name>!",
                 this.messages.getString(Locale.forLanguageTag("es-ES"), "greeting"));

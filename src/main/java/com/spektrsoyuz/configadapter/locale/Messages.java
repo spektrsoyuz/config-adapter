@@ -86,7 +86,6 @@ public final class Messages {
         }
 
         this.loadLocale(locale);
-        this.discoverLocales();
     }
 
     /**
@@ -100,7 +99,7 @@ public final class Messages {
     }
 
     /**
-     * Reloads all previously added locale files.
+     * Reloads all previously added locale files and discovers additional locale files in the language directory.
      */
     public void load() {
         for (final Locale locale : List.copyOf(this.nodes.keySet())) {
