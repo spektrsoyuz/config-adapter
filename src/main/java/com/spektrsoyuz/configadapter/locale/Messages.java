@@ -3,7 +3,6 @@
  */
 package com.spektrsoyuz.configadapter.locale;
 
-import com.spektrsoyuz.configadapter.Constants;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -28,6 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class Messages {
 
     private final JavaPlugin plugin;
+    private final Locale defaultLocale;
     private final LocaleFileLoader localeFileLoader;
 
     private final Map<Locale, CommentedConfigurationNode> nodes = new ConcurrentHashMap<>();
@@ -40,6 +40,22 @@ public final class Messages {
      */
     public Messages(final JavaPlugin plugin) {
         this.plugin = plugin;
+        this.defaultLocale = Locale.US;
+
+        this.localeFileLoader = new LocaleFileLoader(plugin);
+    }
+
+    /**
+     * Creates a message manager for the given plugin.
+     *
+     * @param plugin        the plugin providing locale resources and logging
+     * @param defaultLocale the default locale to use for fallback
+     */
+    public Messages(final JavaPlugin plugin,
+                    final Locale defaultLocale) {
+        this.plugin = plugin;
+        this.defaultLocale = defaultLocale;
+
         this.localeFileLoader = new LocaleFileLoader(plugin);
     }
 
@@ -58,12 +74,12 @@ public final class Messages {
      * @param locale the locale to add
      */
     public void addLocale(final Locale locale) {
-        if (!(locale.equals(Constants.DEFAULT_LOCALE)) && !(this.nodes.containsKey(Constants.DEFAULT_LOCALE))) {
+        if (!(locale.equals(this.defaultLocale)) && !(this.nodes.containsKey(this.defaultLocale))) {
             // Ensure the default locale is loaded for fallbacks
-            this.addLocale(Constants.DEFAULT_LOCALE);
+            this.addLocale(this.defaultLocale);
         }
 
-        final CommentedConfigurationNode node = this.localeFileLoader.load(locale);
+        final CommentedConfigurationNode node = this.localeFileLoader.load(locale, this.defaultLocale);
         if (node != null) {
             this.nodes.put(locale, node);
         }
@@ -116,7 +132,7 @@ public final class Messages {
     public Component getComponent(final String key,
                                   final MiniMessage miniMessage,
                                   final TagResolver... resolvers) {
-        return this.getComponent(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
+        return this.getComponent(this.defaultLocale, key, miniMessage, resolvers);
     }
 
     /**
@@ -169,7 +185,7 @@ public final class Messages {
     public List<Component> getComponents(final String key,
                                          final MiniMessage miniMessage,
                                          final TagResolver... resolvers) {
-        return this.getComponents(Constants.DEFAULT_LOCALE, key, miniMessage, resolvers);
+        return this.getComponents(this.defaultLocale, key, miniMessage, resolvers);
     }
 
     /**
@@ -202,7 +218,7 @@ public final class Messages {
      * @return the localized string, or an empty string if no value is found
      */
     public String getString(final String key) {
-        return this.getString(Constants.DEFAULT_LOCALE, key);
+        return this.getString(this.defaultLocale, key);
     }
 
     /**
@@ -213,7 +229,7 @@ public final class Messages {
         // Dotted message keys identify nested nodes
         final Object[] path = key.split("\\.");
 
-        for (final Locale candidate : List.of(locale, Constants.DEFAULT_LOCALE)) {
+        for (final Locale candidate : List.of(locale, this.defaultLocale)) {
             final CommentedConfigurationNode root = this.nodes.get(candidate);
             if (root == null) continue;
 

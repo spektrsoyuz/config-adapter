@@ -3,8 +3,6 @@
  */
 package com.spektrsoyuz.configadapter;
 
-import java.util.Locale;
-
 /**
  * Class for library-wide constants.
  *
@@ -12,10 +10,6 @@ import java.util.Locale;
  */
 public final class Constants {
 
-    /**
-     * The default locale.
-     */
-    public static final Locale DEFAULT_LOCALE = Locale.US;
     /**
      * The default language directory.
      */

@@ -42,11 +42,13 @@ public final class LocaleFileLoader {
     /**
      * Loads a locale file and adds missing values from the plugin resource.
      *
-     * @param locale the locale to load
+     * @param locale        the locale to load
+     * @param defaultLocale the default locale to use if the specified locale is unavailable
      * @return the loaded locale node, or {@code null} if a non-default locale is unavailable or loading fails
      * @throws IllegalStateException if the default locale resource is unavailable
      */
-    public CommentedConfigurationNode load(final Locale locale) {
+    public CommentedConfigurationNode load(final Locale locale,
+                                           final Locale defaultLocale) {
         final String fileName = Constants.LANG_PREFIX + locale.toLanguageTag() + Constants.LANG_EXTENSION;
         final String resourcePath = Constants.LANG_DIR + "/" + fileName;
         final Path path = this.plugin.getDataPath().resolve(Constants.LANG_DIR).resolve(fileName);
@@ -58,13 +60,13 @@ public final class LocaleFileLoader {
 
         if (Files.notExists(path)) {
             // The locale file does not exist
-            if (locale.equals(Constants.DEFAULT_LOCALE)) {
+            if (locale.equals(defaultLocale)) {
                 throw new IllegalStateException("Default locale file '" + resourcePath
                         + "' does not exist in the plugin resources");
             }
 
             this.plugin.getComponentLogger().warn("Locale file '{}' does not exist, defaulting to '{}'",
-                    fileName, Constants.DEFAULT_LOCALE.toLanguageTag());
+                    fileName, defaultLocale.toLanguageTag());
             return null;
         }
 

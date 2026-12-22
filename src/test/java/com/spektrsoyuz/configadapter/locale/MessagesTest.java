@@ -79,6 +79,36 @@ final class MessagesTest {
     }
 
     /**
+     * Verifies a non-US default locale is used for default lookups and fallback.
+     */
+    @Test
+    void testNonUsDefaultLocale() throws Exception {
+        final Path germanPath = this.tempDir.resolve("lang/messages_de-DE.conf");
+        Files.createDirectories(germanPath.getParent());
+        Files.writeString(germanPath, "defaultOnly = \"German default\"\n");
+
+        final Messages germanMessages = new Messages(this.plugin, Locale.GERMANY);
+        germanMessages.addLocale(Locale.GERMANY);
+        germanMessages.addLocale(Locale.US);
+        germanMessages.addLocale(Locale.FRANCE);
+
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString("greeting"));
+        assertEquals("<prefix> Hello, <name>!", germanMessages.getString(Locale.US, "greeting"));
+        assertEquals("German default", germanMessages.getString(Locale.US, "defaultOnly"));
+        assertEquals("<prefix> Hallo, <name>!", germanMessages.getString(Locale.FRANCE, "greeting"));
+    }
+
+    /**
+     * Verifies adding a locale fails when a non-US default resource is unavailable.
+     */
+    @Test
+    void testMissingNonUsDefaultLocale() {
+        final Messages frenchMessages = new Messages(this.plugin, Locale.FRANCE);
+
+        assertThrows(IllegalStateException.class, () -> frenchMessages.addLocale(Locale.US));
+    }
+
+    /**
      * Verifies an unavailable locale falls back to default messages.
      */
     @Test

@@ -3,7 +3,6 @@
  */
 package com.spektrsoyuz.configadapter.locale;
 
-import com.spektrsoyuz.configadapter.Constants;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +59,7 @@ final class LocaleFileLoaderTest {
         when(this.plugin.getResource("lang/messages_en-US.conf")).thenReturn(this.resource(
                 "nested { existing = \"Bundled\", missing = \"Default\" }\n"));
 
-        final CommentedConfigurationNode node = this.loader.load(Locale.US);
+        final CommentedConfigurationNode node = this.loader.load(Locale.US, Locale.US);
 
         assertNotNull(node);
         assertEquals("Custom", node.node("nested", "existing").getString());
@@ -80,7 +79,7 @@ final class LocaleFileLoaderTest {
 
         when(this.plugin.getResource("lang/messages_en-US.conf")).thenReturn(this.resource("greeting = [\n"));
 
-        final CommentedConfigurationNode node = this.loader.load(Locale.US);
+        final CommentedConfigurationNode node = this.loader.load(Locale.US, Locale.US);
 
         assertNotNull(node);
         assertEquals("Custom", node.node("greeting").getString());
@@ -91,7 +90,7 @@ final class LocaleFileLoaderTest {
      */
     @Test
     void testMissingLocaleReturnsNull() {
-        assertNull(this.loader.load(Locale.FRANCE));
+        assertNull(this.loader.load(Locale.FRANCE, Locale.US));
     }
 
     /**
@@ -99,7 +98,7 @@ final class LocaleFileLoaderTest {
      */
     @Test
     void testMissingDefaultLocaleThrows() {
-        assertThrows(IllegalStateException.class, () -> this.loader.load(Constants.DEFAULT_LOCALE));
+        assertThrows(IllegalStateException.class, () -> this.loader.load(Locale.US, Locale.US));
     }
 
     /**
@@ -111,7 +110,7 @@ final class LocaleFileLoaderTest {
         Files.createDirectories(path.getParent());
         Files.writeString(path, "greeting = [\n");
 
-        assertNull(this.loader.load(Locale.US));
+        assertNull(this.loader.load(Locale.US, Locale.US));
     }
 
     /**
